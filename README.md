@@ -104,7 +104,8 @@ Food-Delivery-Time-Prediction/
 
 3. **Run the container:**
    ```bash
-   docker run -d --name delivery_app -p 7860:7860 delivery-time-gradio
+   docker run -d --name delivery_app -p 7860:7860 ahmedabdelhadye0/food-delivery-time-prediction:v1
+
    ```
 
 4. Open your browser at **`http://localhost:7860`**.
@@ -118,11 +119,3 @@ pip install -r requirements.txt
 python app/app.py
 ```
 
----
-
-### Option 3: Cloud Deployment (Render)
-
-1. Create a new **Web Service** on [Render](https://render.com) connected to this GitHub repository.
-2. Select **Docker** as the Runtime environment (Render automatically detects the root `Dockerfile`).
-3. Add the environment variable `PORT=7860`.
-4. Click **Deploy Web Service** to generate the public `.onrender.com` URL.
