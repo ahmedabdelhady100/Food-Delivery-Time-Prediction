@@ -86,10 +86,7 @@ Food-Delivery-Time-Prediction/
 ```
 
 ---
-
-## 🚀 How to Run
-
-### Option 1: Run with Docker (Recommended)
+### Option 2: Build and Run from Source
 
 1. **Clone the repository:**
    ```bash
@@ -104,18 +101,9 @@ Food-Delivery-Time-Prediction/
 
 3. **Run the container:**
    ```bash
-   docker run -d --name delivery_app -p 7860:7860 ahmedabdelhadye0/food-delivery-time-prediction:v1
-
+   docker run -d --name delivery_app -p 7860:7860 delivery-time-gradio
    ```
 
-4. Open your browser at **`http://localhost:7860`**.
+Once running, open `http://localhost:7860` in your browser.
 
----
-
-### Option 2: Run Locally with Python
-
-```bash
-pip install -r requirements.txt
-python app/app.py
-```
 
