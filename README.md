@@ -1,69 +1,44 @@
-# 🛵 Food Delivery Time Prediction (Streamlit + Docker)
+# 🛵 Food Delivery Time Prediction — End-to-End ML & MLOps Pipeline
 
-An end-to-end machine learning deployment project that predicts food delivery duration (`Time_taken_min`) at order placement time using pre-order operational features.
-
-- **GitHub Repository:** https://github.com/ahmedabdelhady100/Food-Delivery-Time-Prediction
-- **Live Cloud Demo:** Hosted on Streamlit Community Cloud (https://food-delivery-time-prediction-mcrjuqmukuappbjw2tqncsf.streamlit.app/)
-
----
-
-## 📌 Problem Formulation & Data Leakage Prevention
-
-In real-world delivery systems, post-trip variables such as `Average_Speed_kmph` are only known *after* a delivery is completed. Including them during training introduces **data leakage** and makes the model unusable at order placement time.
-
-To ensure realistic production inference, `Average_Speed_kmph` was excluded, and the deployed pipeline predicts delivery time strictly from **5 pre-order features** available when an order is placed:
-
-| Feature | Type | Preprocessing | Description |
-| :--- | :--- | :--- | :--- |
-| `Preparation_Time_Min` | Numerical | Pass-through | Restaurant food preparation time (minutes) |
-| `Road_Distance_km` | Numerical | Pass-through | Estimated road distance to customer (km) |
-| `Traffic_Level` | Categorical (Ordinal) | `OrdinalEncoder` | Traffic congestion level (`Low`, `Moderate`, `High`, `Jam`) |
-| `Vehicle_Type` | Categorical (Nominal) | `OneHotEncoder` | Delivery vehicle (`Bike`, `Scooter`, `Car`) |
-| `Pickup_Zone` | Categorical (Nominal) | `OneHotEncoder` | Restaurant pickup area (`CBD`, `Suburban`, `Industrial`, etc.) |
-
----
-
-## 📊 Model & Evaluation Summary
-
-- **Algorithm:** `RandomForestRegressor` wrapped inside a unified Scikit-learn `Pipeline` (`ColumnTransformer` + Regressor) to prevent training-serving skew.
-- **Validation Performance (Leakage-Free):**
-  - **Train $R^2$:** `0.9013`
-  - **Test $R^2$:** `0.9027`
-  - **MAE:** `~8.13 minutes`
-  - **RMSE:** `~11.17 minutes`
+An end-to-end Machine Learning and MLOps system that predicts food delivery duration (`Time_taken_min`) using a **Random Forest Regression** pipeline, served via **Streamlit**, validated with **Pydantic**, containerized with **Docker Compose**, and monitored in real time using **SQLite** and **Grafana**.
 
 ---
 
 ## 🏗️ System Architecture
 
 ```text
-User Input (Streamlit Web UI)
-       │
-       ▼
-Input Validation Layer (Range & Category Checks)
-       │
-       ▼
-Serialized Scikit-Learn Pipeline (model/delivery_time_pipeline.joblib)
- ├── ColumnTransformer (OrdinalEncoder + OneHotEncoder)
- └── RandomForestRegressor
-       │
-       ▼
-Prediction Output (Minutes) + JSON Inference Latency Logging (ms)
+┌───────────────────┐     ┌──────────────────────┐     ┌─────────────────────────┐
+│   Streamlit UI    │────▶│  Pydantic Validation │────▶│  Random Forest Pipeline │
+│ (localhost:8501)  │     │   (validation.py)    │     │  (ColumnTransformer)    │
+└───────────────────┘     └──────────┬───────────┘     └────────────┬────────────┘
+                                     │                              │
+                              Invalid Input                  Valid Prediction
+                                     │                       + Latency (ms)
+                                     ▼                              ▼
+                          ┌──────────────────────────────────────────────────┐
+                          │         SQLite Telemetry (monitoring.py)         │
+                          │              ./logs/monitoring.db                │
+                          │   Tables: [predictions] & [validation_errors]    │
+                          └─────────────────────────┬────────────────────────┘
+                                                    │
+                                       Shared Docker Volume (/logs)
+                                                    │
+                                                    ▼
+                          ┌──────────────────────────────────────────────────┐
+                          │           Grafana Live Dashboard                 │
+                          │             (http://localhost:3000)              │
+                          └──────────────────────────────────────────────────┘
 ```
-
-1. **Frontend & Serving (`Front-End/streamlit_app.py`):** Built with Streamlit to provide an interactive web interface with pre-configured test examples.
-2. **Input Validation:** Verifies positive numerical values (e.g., `Road_Distance_km > 0`) and valid categorical selections before running inference.
-3. **Unified Pipeline (`model/delivery_time_pipeline.joblib`):** Bundles preprocessing encoders and the trained `RandomForestRegressor` into a single `joblib` artifact.
-4. **Monitoring:** Logs structured JSON records for every request, tracking predicted minutes and inference latency (`ms`).
 
 ---
 
-## 🛠️ Tech Stack
+## ✨ Key Features
 
-- **Language:** Python 3.13 (`python:3.13-slim`)
-- **Machine Learning:** Scikit-learn `1.6.1`, Pandas `2.2.3`, NumPy `2.4.6`, Joblib `1.6.0`
-- **Web Interface:** Streamlit
-- **Containerization & Hosting:** Docker, Streamlit Community Cloud
+* **Machine Learning Pipeline:** Trained on 50,000 delivery records using a leak-free `ColumnTransformer` (`OrdinalEncoder` for ordered traffic levels, `OneHotEncoder` for categorical attributes) paired with a `RandomForestRegressor`.
+* **Interactive Web Interface (Streamlit):** Clean UI on port `8501` with quick-fill scenario presets and a built-in **Monitoring Metrics** summary panel.
+* **Schema & Input Validation (Pydantic):** Enforces strict data types, positive numerical bounds (`Preparation_Time_Min`, `Road_Distance_km`), and valid categorical values (`Traffic_Level`, `Vehicle_Type`, `Pickup_Zone`) via `Front-End/validation.py` before reaching the model.
+* **Real-Time MLOps Logging (SQLite):** Automatically logs every prediction, inference latency (`latency_ms`), high-latency alerts (`> 500 ms`), and rejected validation attempts into `logs/monitoring.db` via `Front-End/monitoring.py`.
+* **Live Observability (Grafana):** Multi-container `docker-compose.yml` setup pre-configured with Grafana (`frser-sqlite-datasource`) reading directly from the shared SQLite volume to visualize latency, throughput, traffic/zone breakdowns, and validation error logs.
 
 ---
 
@@ -71,44 +46,58 @@ Prediction Output (Minutes) + JSON Inference Latency Logging (ms)
 
 ```text
 Food-Delivery-Time-Prediction/
+├── Data/
+│   ├── Food_Delivery_Time_Prediction.csv   # Full dataset (50,000 records)
+│   ├── X_test.csv                          # Test feature split
+│   └── test_data.csv                       # Sample test records
 ├── Front-End/
-│   └── streamlit_app.py                # Streamlit UI, input validation, inference & JSON logging
-├── model/
-│   └── delivery_time_pipeline.joblib   # Serialized sklearn Pipeline
-├── notebooks/
-│   └── training.ipynb                  # EDA, feature selection, model training & evaluation
-├── docs/
-│   └── architecture.png                # Deployment architecture diagram
-├── Dockerfile                          # Container build instructions
-├── requirements.txt                    # Pinned Python dependencies
-├── .gitignore                          # Ignored cache and OS files
-└── README.md                           # Project documentation
+│   ├── streamlit_app.py                    # Main Streamlit application & metrics UI
+│   ├── app.py                              # Alternative frontend entry point
+│   ├── validation.py                       # Pydantic input validation schema
+│   └── monitoring.py                       # SQLite logging & metrics aggregation
+├── docs/                                   # Project documentation & assets
+├── Dockerfile                              # Container image definition for Streamlit app
+├── docker-compose.yml                      # Multi-container orchestration (Streamlit + Grafana)
+├── requirements.txt                        # Python dependencies
+└── README.md
 ```
-### Option 1: Run the Prebuilt Image from Docker Hub
-
-```bash
-docker run -d --name delivery_app -p 8501:8501 amrdesouki/delivery-time-streamlit:latest
-```
-
-Once running, open `http://localhost:8501` in your browser.
 
 ---
-### Option 2: Build and Run from Source
 
-1. **Clone the repository:**
-   ```bash
-   git clone [https://github.com/ahmedabdelhady100/Food-Delivery-Time-Prediction.git](https://github.com/ahmedabdelhady100/Food-Delivery-Time-Prediction.git)
-   cd Food-Delivery-Time-Prediction
+## 🚀 Quick Start (Docker Compose)
+
+### 1. Clone the Repository
+```bash
+git clone [https://github.com/ahmedabdelhady100/Food-Delivery-Time-Prediction.git](https://github.com/ahmedabdelhady100/Food-Delivery-Time-Prediction.git)
+cd Food-Delivery-Time-Prediction
+```
+
+### 2. Build and Run Containers
+```bash
+docker compose up --build -d
+```
+
+This launches two services sharing a persistent `./logs` volume:
+* **Streamlit Prediction App:** `http://localhost:8501`
+* **Grafana Monitoring Dashboard:** `http://localhost:3000` (Default credentials: `admin` / `admin`)
+
+---
+
+## 📊 Connecting Grafana to SQLite
+
+1. Open **`http://localhost:3000`** and log in with `admin` / `admin`.
+2. Go to **Connections → Data sources → Add data source** and select **SQLite**.
+3. Set the database **Path** to:
+   ```text
+   /var/lib/grafana/logs/monitoring.db
    ```
+4. Click **Save & test** (`Data source is working`), then import the dashboard JSON or query the `predictions` and `validation_errors` tables directly.
 
-2. **Build the Docker image:**
-   ```bash
-   docker build -t delivery-time-streamlit .
-   ```
+---
 
-3. **Run the container:**
-   ```bash
-   docker run -d --name delivery_app -p 8501:8501 delivery-time-streamlit
-   ```
+## 💻 Running Locally (Without Docker)
 
-Once running, open `http://localhost:8501` in your browser.
+```bash
+pip install -r requirements.txt
+streamlit run Front-End/streamlit_app.py
+```
