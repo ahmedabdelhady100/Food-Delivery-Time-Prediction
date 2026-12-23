@@ -1,0 +1,23 @@
+services:
+  streamlit-app:
+    build: .
+    container_name: delivery_streamlit
+    user: root
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./logs:/app/logs
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: delivery_grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./logs:/var/lib/grafana/logs
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_INSTALL_PLUGINS=frser-sqlite-datasource
+    depends_on:
+      - streamlit-app

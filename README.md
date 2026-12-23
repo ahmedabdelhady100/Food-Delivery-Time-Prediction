@@ -1,9 +1,9 @@
-# 🛵 Food Delivery Time Prediction (Gradio + Docker)
+# 🛵 Food Delivery Time Prediction (Streamlit + Docker)
 
 An end-to-end machine learning deployment project that predicts food delivery duration (`Time_taken_min`) at order placement time using pre-order operational features.
 
 - **GitHub Repository:** https://github.com/ahmedabdelhady100/Food-Delivery-Time-Prediction
-- **Live Cloud Demo:** Hosted on Render (Docker Web Service)
+- **Live Cloud Demo:** Hosted on Streamlit Community Cloud (https://food-delivery-time-prediction-mcrjuqmukuappbjw2tqncsf.streamlit.app/)
 
 ---
 
@@ -37,7 +37,7 @@ To ensure realistic production inference, `Average_Speed_kmph` was excluded, and
 ## 🏗️ System Architecture
 
 ```text
-User Input (Gradio Web UI)
+User Input (Streamlit Web UI)
        │
        ▼
 Input Validation Layer (Range & Category Checks)
@@ -51,7 +51,7 @@ Serialized Scikit-Learn Pipeline (model/delivery_time_pipeline.joblib)
 Prediction Output (Minutes) + JSON Inference Latency Logging (ms)
 ```
 
-1. **Frontend & Serving (`app/app.py`):** Built with Gradio (running over FastAPI) to provide an interactive web interface with pre-configured test examples.
+1. **Frontend & Serving (`Front-End/streamlit_app.py`):** Built with Streamlit to provide an interactive web interface with pre-configured test examples.
 2. **Input Validation:** Verifies positive numerical values (e.g., `Road_Distance_km > 0`) and valid categorical selections before running inference.
 3. **Unified Pipeline (`model/delivery_time_pipeline.joblib`):** Bundles preprocessing encoders and the trained `RandomForestRegressor` into a single `joblib` artifact.
 4. **Monitoring:** Logs structured JSON records for every request, tracking predicted minutes and inference latency (`ms`).
@@ -60,10 +60,10 @@ Prediction Output (Minutes) + JSON Inference Latency Logging (ms)
 
 ## 🛠️ Tech Stack
 
-- **Language:** Python 3.11 (`python:3.11-slim`)
+- **Language:** Python 3.13 (`python:3.13-slim`)
 - **Machine Learning:** Scikit-learn `1.6.1`, Pandas `2.2.3`, NumPy `2.4.6`, Joblib `1.6.0`
-- **Web Interface:** Gradio
-- **Containerization & Hosting:** Docker, Render
+- **Web Interface:** Streamlit
+- **Containerization & Hosting:** Docker, Streamlit Community Cloud
 
 ---
 
@@ -71,8 +71,8 @@ Prediction Output (Minutes) + JSON Inference Latency Logging (ms)
 
 ```text
 Food-Delivery-Time-Prediction/
-├── app/
-│   └── app.py                          # Gradio UI, input validation, inference & JSON logging
+├── Front-End/
+│   └── streamlit_app.py                # Streamlit UI, input validation, inference & JSON logging
 ├── model/
 │   └── delivery_time_pipeline.joblib   # Serialized sklearn Pipeline
 ├── notebooks/
@@ -84,6 +84,13 @@ Food-Delivery-Time-Prediction/
 ├── .gitignore                          # Ignored cache and OS files
 └── README.md                           # Project documentation
 ```
+### Option 1: Run the Prebuilt Image from Docker Hub
+
+```bash
+docker run -d --name delivery_app -p 8501:8501 amrdesouki/delivery-time-streamlit:latest
+```
+
+Once running, open `http://localhost:8501` in your browser.
 
 ---
 ### Option 2: Build and Run from Source
@@ -96,14 +103,12 @@ Food-Delivery-Time-Prediction/
 
 2. **Build the Docker image:**
    ```bash
-   docker build -t delivery-time-gradio .
+   docker build -t delivery-time-streamlit .
    ```
 
 3. **Run the container:**
    ```bash
-   docker run -d --name delivery_app -p 7860:7860 delivery-time-gradio
+   docker run -d --name delivery_app -p 8501:8501 delivery-time-streamlit
    ```
 
-Once running, open `http://localhost:7860` in your browser.
-
-
+Once running, open `http://localhost:8501` in your browser.
